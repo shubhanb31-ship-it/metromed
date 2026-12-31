@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MetroMed</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  body { font-family: Arial; margin: 0; padding: 16px; color: white;
+         background: linear-gradient(135deg, #3b1c5a, #0b6e4f) fixed; }
+  main { max-width: 1100px; margin: auto; }
+  #map { height: 300px; border-radius: 8px; background: #ddd; color: black; }
+  select, button { width: 100%; padding: 10px; margin: 6px 0; font-size: 16px; }
+  button { background: #ffc107; border: none; border-radius: 8px; }
+  .track { overflow: hidden; border-bottom: 4px solid #ffc107; font-size: 34px; }
+  .train { display: inline-block; white-space: nowrap; animation: go 7s linear infinite; }
+  @keyframes go { from { transform: translateX(600px); } to { transform: translateX(-200px); } }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 14px 0; }
+  .card { background: white; color: #222; border-radius: 12px; padding: 14px; box-shadow: 0 4px 12px #0005; }
+  .card b { display: block; font-size: 22px; color: #7b2d8e; }
+  button { font-weight: bold; cursor: pointer; transition: transform .2s; }
+  button:hover { transform: scale(1.02); }
+  footer { text-align: center; margin-top: 24px; font-size: 14px; }
+  @media (prefers-reduced-motion: reduce) { .train { animation: none; } }
+  h2 { margin-top: 30px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🚑 MetroMed 🚇</h1>
+  <h2>Beat the traffic when minutes matter</h2>
+  <div class="track"><span class="train">🚃🚃🚃🚃</span></div>
+  <p>Simulation only. Tap the map or drag the pin to the pickup spot.</p>
+  <button onclick="myLocation()">Use my location</button>
+  <div id="map"></div>
+  <p>To hospital</p>
+  <!-- value = latitude,longitude -->
+  <select id="to">
+    <option value="12.975,77.730">Vydehi Hospital</option>
+    <option value="13.031,77.541">Sparsh Yeshwanthpur</option>
+    <option value="12.964,77.574">Victoria Hospital</option>
+    <option value="12.810,77.695">Narayana Health City</option>
+  </select>
+  <select id="traffic"><option value="14">Peak traffic</option><option value="22">Normal traffic</option></select>
+  <select id="cargo"><option>Stable patient</option><option>Critical patient</option></select>
+  <button onclick="compare()">Compare</button>
+  <h3 id="result">Loading metro stations...</h3>
+  <div class="cards" id="times"></div>
+  <div id="details"></div>
+
+  <h2>About the project</h2>
+  <div class="card">Bengaluru traffic can delay urgent medical trips. MetroMed checks whether an ambulance plus Namma Metro could be quicker than the road. It is a planning idea, not a live emergency service.</div>
+
+  <h2>It has happened here</h2>
+  <div class="cards">
+    <div class="card"><b>August 2025</b>Namma Metro carried its first donor organ, a liver, from Whitefield towards Rajarajeshwari Nagar.</div>
+    <div class="card"><b>September 2025</b>A donor heart travelled from Yeshwanthpur towards Seshadripuram by metro.</div>
+    <div class="card"><b>November 2026</b>A heart trip was reported as the eighth organ transport on Namma Metro.</div>
+  </div>
+
+  <h2>Metro lines</h2>
+  <div class="cards">
+    <div class="card"><b>🟣 Purple</b>Whitefield to Challaghatta</div>
+    <div class="card"><b style="color:#0b8a4a">🟢 Green</b>Madavara to Silk Institute</div>
+    <div class="card"><b style="color:#a87b00">🟡 Yellow</b>RV Road to Bommasandra</div>
+    <div class="card"><b style="color:#d6336c">🩷 Pink</b>Kalena Agrahara to Tavarekere (open section)</div>
+  </div>
+
+  <h2>Challenges</h2>
+  <div class="cards">
+    <div class="card"><b>Service hours</b>The metro does not run all night.</div>
+    <div class="card"><b>Handovers</b>Stairs, lifts and crowds cost time.</div>
+    <div class="card"><b>Coordination</b>Hospitals, ambulances and metro staff must act together.</div>
+  </div>
+
+  <h2>Future ideas</h2>
+  <div class="cards">
+    <div class="card"><b>Live traffic</b>Use real road travel times.</div>
+    <div class="card"><b>Staff alerts</b>A screen for station security.</div>
+    <div class="card"><b>Night mode</b>Show road only when trains are not running.</div>
+  </div>
+
+  <h2>How it works</h2>
+  <div class="cards">
+    <div class="card"><b>1. 📍 Pick up</b>Drop a pin where help is needed.</div>
+    <div class="card"><b>2. ⏱️ Compare</b>Road time against ambulance plus metro.</div>
+    <div class="card"><b>3. 🚑 Alert</b>Both ambulances are told together (simulated).</div>
+  </div>
+
+  <h2>Who goes how?</h2>
+  <div class="cards">
+    <div class="card"><b>Stable patient</b>Metro, if it is faster and a station is near.</div>
+    <div class="card"><b>Critical patient</b>Road, with continuous ambulance care.</div>
+  </div>
+  <footer>Student prototype. All times are estimates.<br>In a real emergency, call 108.</footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const el = id => document.getElementById(id);
+let pickup = [12.97, 77.59];
+let stations = [];
+let map, pin, line;
+
+// Straight-line distance in km
+const km = (a, b) => Math.hypot((a[0] - b[0]) * 111, (a[1] - b[1]) * 108);
+const nearest = p => Math.min(...stations.map(s => km(p, s))) * 1.35;
+
+if (window.L) {
+  map = L.map("map").setView(pickup, 11);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+    { attribution: "Tiles © Esri" }).addTo(map);
+  pin = L.marker(pickup, { draggable: true }).addTo(map);
+  pin.on("dragend", () => setPickup(pin.getLatLng()));
+  map.on("click", e => setPickup(e.latlng));
+} else {
+  el("map").textContent = "Map could not load. Check your internet.";
+}
+
+function setPickup(point) {
+  pickup = [point.lat, point.lng];
+  if (pin) pin.setLatLng(pickup);
+}
+
+function myLocation() {
+  navigator.geolocation.getCurrentPosition(p => {
+    setPickup({ lat: p.coords.latitude, lng: p.coords.longitude });
+    if (map) map.setView(pickup, 16);
+    el("result").textContent = "Accurate to about " +
+      Math.round(p.coords.accuracy) + " m. Move the pin if it is wrong.";
+  }, () => el("result").textContent = "Location not available. Tap the map.");
+}
+
+fetch("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(
+  '[out:json];node["station"="subway"](12.80,77.38,13.15,77.80);out;'))
+  .then(r => r.json())
+  .then(d => {
+    stations = d.elements.map(s => Object.assign([s.lat, s.lon], { name: (s.tags && (s.tags["name:en"] || s.tags.name)) || "Metro station" }));
+    el("result").textContent = stations.length ? "Ready" : "No stations found. Refresh.";
+  })
+  .catch(() => el("result").textContent = "Stations did not load. Refresh after a minute.");
+
+function compare() {
+  if (!stations.length) {
+    el("result").textContent = "Stations are not loaded yet. Wait or refresh.";
+    return;
+  }
+  const to = el("to").value.split(",").map(Number);
+  const speed = Number(el("traffic").value);
+  const trip = km(pickup, to) * 1.35;
+  const road = trip / speed * 60;
+  const first = nearest(pickup), last = nearest(to);
+  const metro = (first + last) / speed * 60 + trip / 32 * 60 + 14;
+
+  let answer = "Use road";
+  if (el("cargo").value === "Critical patient") {
+    answer = "Use road: patient needs continuous ambulance care";
+  } else if (first > 3) {
+    answer = "Use road: pickup is too far from a metro station";
+  } else if (metro < road) {
+    answer = "Use metro. Alert both ambulances now";
+  }
+  el("times").innerHTML =
+    '<div class="card">🛣️ By road<b>' + Math.round(road) + ' min</b></div>' +
+    '<div class="card">🚇 By metro<b>' + Math.round(metro) + ' min</b></div>';
+  const closest = p => stations.reduce((a, b) => km(p, b) < km(p, a) ? b : a);
+  const mins = d => Math.round(d / speed * 60);
+  const save = Math.round(road - metro);
+  el("details").innerHTML =
+    '<div class="card"><b>Why this answer?</b>' + answer + '.<br>' +
+    (save >= 0 ? "Metro is about " + save + " min faster." : "Road is about " + -save + " min faster.") +
+    '<br>Estimated road distance: ' + trip.toFixed(1) + ' km at ' + speed + ' km/h.</div>' +
+    '<div class="cards">' +
+    '<div class="card"><b>Road trip</b>Ambulance goes straight to the hospital: ' + Math.round(road) + ' min.</div>' +
+    '<div class="card"><b>Metro trip</b>' +
+    '1. Ambulance to ' + closest(pickup).name + ': ' + mins(first) + ' min<br>' +
+    '2. Train ride: about ' + Math.round(trip / 32 * 60) + ' min<br>' +
+    '3. Stairs and waiting: 14 min<br>' +
+    '4. Ambulance from ' + closest(to).name + ': ' + mins(last) + ' min</div></div>';
+  if (map) {
+    if (line) line.remove();
+    line = L.polyline([pickup, to], { color: "#7b2d8e", weight: 5, dashArray: "8" }).addTo(map);
+    map.fitBounds(line.getBounds(), { padding: [30, 30] });
+  }
+  el("result").textContent = "Road: " + Math.round(road) + " min, Metro: " +
+    Math.round(metro) + " min. " + answer;
+}
+</script>
+</body>
+</html>
