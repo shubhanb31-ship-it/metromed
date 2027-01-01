@@ -42,7 +42,7 @@
   <p>Simulation only. Tap the map or drag the pin to the pickup spot.</p>
   <button onclick="myLocation()">Use my location</button>
   <div id="map"></div>
-  <p>To hospital</p>
+  <p>To hospital <small id="count">(loading full list...)</small></p>
   <!-- value = latitude,longitude -->
   <select id="to">
     <option value="12.975,77.730">Vydehi Hospital</option>
@@ -149,6 +149,22 @@ fetch("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(
   })
   .catch(() => el("result").textContent = "Stations did not load. Refresh after a minute.");
 
+// Load Bengaluru hospitals listed on OpenStreetMap
+fetch("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(
+  '[out:json];nwr["amenity"="hospital"]["name"](12.80,77.38,13.15,77.80);out center;'))
+  .then(r => r.json())
+  .then(d => {
+    const list = d.elements.map(e => {
+      const c = e.center || e;
+      return [e.tags["name:en"] || e.tags.name, c.lat + "," + c.lon];
+    }).sort((a, b) => a[0].localeCompare(b[0]));
+    if (!list.length) throw new Error("empty");
+    el("to").length = 0;
+    list.forEach(h => el("to").add(new Option(h[0], h[1])));
+    el("count").textContent = "(" + list.length + " hospitals)";
+  })
+  .catch(() => el("count").textContent = "(full list did not load, showing 4. Refresh to retry)");
+
 function compare() {
   if (!stations.length) {
     el("result").textContent = "Stations are not loaded yet. Wait or refresh.";
@@ -166,6 +182,8 @@ function compare() {
     answer = "Use road: patient needs continuous ambulance care";
   } else if (first > 3) {
     answer = "Use road: pickup is too far from a metro station";
+  } else if (last > 3) {
+    answer = "Use road: hospital is too far from a metro station";
   } else if (metro < road) {
     answer = "Use metro. Alert both ambulances now";
   }
