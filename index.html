@@ -23,13 +23,22 @@
   footer { text-align: center; margin-top: 24px; font-size: 14px; }
   @media (prefers-reduced-motion: reduce) { .train { animation: none; } }
   h2 { margin-top: 30px; }
+  body { background: #f4f6f9; color: #1f2937; font-family: "Segoe UI", Arial, sans-serif; line-height: 1.6; }
+  h1 { color: #0b2a4a; margin-bottom: 0; }
+  h2 { color: #0b2a4a; font-size: 20px; border-bottom: 2px solid #d5dbe3; padding-bottom: 6px; }
+  h1 + h2 { font-weight: normal; margin-top: 4px; }
+  select, .card { border: 1px solid #d5dbe3; border-radius: 6px; }
+  .card { box-shadow: none; }
+  .card b, .card b[style] { color: #0b2a4a !important; font-size: 18px; }
+  button { background: #0b2a4a; color: white; border-radius: 6px; }
+  button:hover { transform: none; background: #163f6b; }
+  footer { border-top: 1px solid #d5dbe3; padding-top: 12px; color: #4b5563; }
 </style>
 </head>
 <body>
 <main>
-  <h1>🚑 MetroMed 🚇</h1>
-  <h2>Beat the traffic when minutes matter</h2>
-  <div class="track"><span class="train">🚃🚃🚃🚃</span></div>
+  <h1>MetroMed </h1>
+  <h2>Emergency medical transport planning using Namma Metro</h2>
   <p>Simulation only. Tap the map or drag the pin to the pickup spot.</p>
   <button onclick="myLocation()">Use my location</button>
   <div id="map"></div>
@@ -60,10 +69,10 @@
 
   <h2>Metro lines</h2>
   <div class="cards">
-    <div class="card"><b>🟣 Purple</b>Whitefield to Challaghatta</div>
-    <div class="card"><b style="color:#0b8a4a">🟢 Green</b>Madavara to Silk Institute</div>
-    <div class="card"><b style="color:#a87b00">🟡 Yellow</b>RV Road to Bommasandra</div>
-    <div class="card"><b style="color:#d6336c">🩷 Pink</b>Kalena Agrahara to Tavarekere (open section)</div>
+    <div class="card"><b>Purple</b>Whitefield to Challaghatta</div>
+    <div class="card"><b style="color:#0b8a4a">Green</b>Madavara to Silk Institute</div>
+    <div class="card"><b style="color:#a87b00">Yellow</b>RV Road to Bommasandra</div>
+    <div class="card"><b style="color:#d6336c">Pink</b>Kalena Agrahara to Tavarekere (open section)</div>
   </div>
 
   <h2>Challenges</h2>
@@ -82,9 +91,9 @@
 
   <h2>How it works</h2>
   <div class="cards">
-    <div class="card"><b>1. 📍 Pick up</b>Drop a pin where help is needed.</div>
-    <div class="card"><b>2. ⏱️ Compare</b>Road time against ambulance plus metro.</div>
-    <div class="card"><b>3. 🚑 Alert</b>Both ambulances are told together (simulated).</div>
+    <div class="card"><b>1. Pick up</b>Drop a pin where help is needed.</div>
+    <div class="card"><b>2. Compare</b>Road time against ambulance plus metro.</div>
+    <div class="card"><b>3. Alert</b>Both ambulances are told together (simulated).</div>
   </div>
 
   <h2>Who goes how?</h2>
@@ -161,8 +170,8 @@ function compare() {
     answer = "Use metro. Alert both ambulances now";
   }
   el("times").innerHTML =
-    '<div class="card">🛣️ By road<b>' + Math.round(road) + ' min</b></div>' +
-    '<div class="card">🚇 By metro<b>' + Math.round(metro) + ' min</b></div>';
+    '<div class="card">By road<b>' + Math.round(road) + ' min</b></div>' +
+    '<div class="card">By metro<b>' + Math.round(metro) + ' min</b></div>';
   const closest = p => stations.reduce((a, b) => km(p, b) < km(p, a) ? b : a);
   const mins = d => Math.round(d / speed * 60);
   const save = Math.round(road - metro);
